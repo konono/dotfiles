@@ -31,6 +31,11 @@ echo "dotfiles directory: $DOTFILES_DIR"
 # 3. Homebrew packages (Brewfile)
 # ------------------------------------------------------------
 echo "Installing Homebrew packages..."
+# brew を使わずに入れた Cursor があると cask "cursor" のインストールが失敗するため、
+# 既存のアプリをそのまま brew の管理下に置く
+if [[ -d /Applications/Cursor.app ]] && ! brew list --cask cursor &>/dev/null; then
+  brew install --cask --adopt cursor
+fi
 brew bundle install --file="$DOTFILES_DIR/Brewfile"
 
 # ------------------------------------------------------------

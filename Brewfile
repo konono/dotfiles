@@ -1,5 +1,3 @@
-tap "armmbed/formulae"
-tap "dimentium/autoraise"
 tap "hashicorp/tap"
 tap "hudochenkov/sshpass"
 tap "osx-cross/arm", trusted: true

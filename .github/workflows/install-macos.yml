@@ -2,6 +2,8 @@ name: install-macos
 
 on:
   push:
+    # PR のブランチは pull_request 側で実行する (push と二重に走らせない)
+    branches: [main]
     paths:
       - install_procedure.sh
       - Brewfile
@@ -31,7 +33,7 @@ jobs:
   shellcheck:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: shellcheck
         run: shellcheck -S warning install_procedure.sh
 
@@ -44,7 +46,7 @@ jobs:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # ghq get が既存ディレクトリとして扱うよう、チェックアウト済みのコミットを
       # ghq のパスに置く（main ではなくこのコミットの内容をテストするため）
