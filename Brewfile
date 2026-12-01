@@ -20,6 +20,8 @@ brew "htop"
 brew "john"
 brew "llama.cpp"
 brew "neovim"
+# mise で入れる sheldon (aqua) が /opt/homebrew/opt/openssl@3 の dylib を参照するため必要
+brew "openssl@3"
 brew "peco"
 brew "podman"
 brew "protobuf"
