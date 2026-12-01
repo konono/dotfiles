@@ -31,6 +31,11 @@ echo "dotfiles directory: $DOTFILES_DIR"
 # 3. Homebrew packages (Brewfile)
 # ------------------------------------------------------------
 echo "Installing Homebrew packages..."
+# brew を使わずに入れた Cursor があると cask "cursor" のインストールが失敗するため、
+# 既存のアプリをそのまま brew の管理下に置く
+if [[ -d /Applications/Cursor.app ]] && ! brew list --cask cursor &>/dev/null; then
+  brew install --cask --adopt cursor
+fi
 brew bundle install --file="$DOTFILES_DIR/Brewfile"
 
 # ------------------------------------------------------------
@@ -41,7 +46,8 @@ if ! gh auth status &>/dev/null; then
   echo "gh is not authenticated. Running gh auth login..."
   gh auth login
 fi
-export GITHUB_TOKEN="$(gh auth token 2>/dev/null || true)"
+GITHUB_TOKEN="$(gh auth token 2>/dev/null || true)"
+export GITHUB_TOKEN
 
 # ------------------------------------------------------------
 # 5. mise (tool version manager)
@@ -110,7 +116,9 @@ fi
 # 10. Python + pynvim (for neovim)
 # ------------------------------------------------------------
 echo "Setting up Python for neovim..."
-uv venv ~/.config/nvim/venv --python "$(mise where python)/bin/python3"
+# python は mise の設定に含まれていないため、uv が管理する python を使う
+# (未インストールなら uv が自動でダウンロードする)
+uv venv --allow-existing ~/.config/nvim/venv --python 3.14
 uv pip install --python ~/.config/nvim/venv/bin/python pynvim
 
 # ------------------------------------------------------------

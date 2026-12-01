@@ -1,0 +1,112 @@
+name: install-macos
+
+on:
+  push:
+    # PR のブランチは pull_request 側で実行する (push と二重に走らせない)
+    branches: [main]
+    paths:
+      - install_procedure.sh
+      - Brewfile
+      - mise/**
+      - zsh/**
+      - .github/workflows/install-macos.yml
+  pull_request:
+    paths:
+      - install_procedure.sh
+      - Brewfile
+      - mise/**
+      - zsh/**
+      - .github/workflows/install-macos.yml
+  workflow_dispatch:
+  schedule:
+    # "latest" 指定のツールが多いため週次で壊れていないか確認する (月曜 09:00 JST)
+    - cron: "0 0 * * 1"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: shellcheck
+        run: shellcheck -S warning install_procedure.sh
+
+  install:
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      # gh auth status / gh auth token / mise の GitHub API 呼び出し用
+      GH_TOKEN: ${{ github.token }}
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # ghq get が既存ディレクトリとして扱うよう、チェックアウト済みのコミットを
+      # ghq のパスに置く（main ではなくこのコミットの内容をテストするため）
+      - name: Place checkout at ghq path
+        run: |
+          mkdir -p "$HOME/ghq/github.com/konono"
+          ln -s "$GITHUB_WORKSPACE" "$HOME/ghq/github.com/konono/dotfiles"
+
+      # ランナーには VS Code の code CLI が入っており、brew bundle は cursor より
+      # code を優先するため Cursor 専用拡張 (anysphere.*) が見つからず失敗する。
+      # 実機と同じく Brewfile の cursor cask の CLI で拡張が入ることを確認するため外す
+      - name: Remove preinstalled VS Code CLI
+        run: |
+          while p="$(command -v code)"; do
+            echo "removing $p"
+            sudo rm -f "$p"
+            hash -r
+          done
+
+      - name: Run install_procedure.sh
+        run: bash install_procedure.sh
+
+      - name: Verify symlinks
+        run: |
+          set -u
+          fail=0
+          for p in \
+            ~/.zshrc ~/.tmux.conf ~/.dirc ~/.vim \
+            ~/.config/nvim ~/.config/peco ~/.config/yazi ~/.config/zellij \
+            ~/.config/mise/config.toml \
+            "$HOME/Library/Application Support/com.mitchellh.ghostty" \
+            ~/.sleep ~/.wakeup; do
+            if [[ -L "$p" && -e "$p" ]]; then
+              echo "ok   $p -> $(readlink "$p")"
+            else
+              echo "FAIL $p"; fail=1
+            fi
+          done
+          exit "$fail"
+
+      - name: Verify tools
+        run: |
+          eval "$(mise activate bash --shims)"
+          for c in brew gh ghq mise uv sheldon zellij nvim direnv delta oc codex; do
+            if command -v "$c" >/dev/null; then echo "ok   $c"; else echo "FAIL $c"; exit 1; fi
+          done
+          ~/.config/nvim/venv/bin/python -c 'import pynvim'
+
+      - name: Verify zsh starts without errors
+        run: |
+          # 初回起動では sheldon のキャッシュ生成や fzf バイナリのダウンロードが
+          # stderr に出るので、1 回起動して初回セットアップを済ませてから確認する
+          echo "--- first start (setup output, not checked) ---"
+          zsh -i -c exit 2>&1 || true
+          echo "--- second start ---"
+          err="$(zsh -i -c exit 2>&1 >/dev/null)" || { echo "$err"; exit 1; }
+          # CI には TTY がないため出る警告は除外する
+          err="$(grep -v "can't change option: zle" <<<"$err" || true)"
+          if [[ -n "$err" ]]; then
+            echo "zsh printed to stderr on startup:"
+            echo "$err"
+            exit 1
+          fi
