@@ -23,7 +23,7 @@ alias history='history 0'
 alias gpip='`which python3` -m pip'
 alias certbot='certbot --config-dir ./config --work-dir ./work --logs-dir ./logs'
 alias mkfile='install -D /dev/null'
-alias z='~/.config/zellij/kono_develop/zellij/target/dev-opt/zellij'
+alias z='~/.local/share/mise/shims/zellij'
 
 gh-token-refresh() {
   if ! (( $+commands[gh] )); then
