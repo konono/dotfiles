@@ -11,14 +11,19 @@ set -euo pipefail
 if ! command -v brew &>/dev/null; then
   echo "Installing Homebrew..."
   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+fi
+
+if [[ -f /opt/homebrew/bin/brew ]]; then
   eval "$(/opt/homebrew/bin/brew shellenv)"
+elif [[ -f /usr/local/bin/brew ]]; then
+  eval "$(/usr/local/bin/brew shellenv)"
 fi
 
 # ------------------------------------------------------------
 # 2. ghq + dotfiles
 # ------------------------------------------------------------
 brew install ghq
-ghq get konono/dotfiles
+ghq get https://github.com/konono/dotfiles
 DOTFILES_DIR="$(ghq root)/github.com/konono/dotfiles"
 echo "dotfiles directory: $DOTFILES_DIR"
 
@@ -36,7 +41,7 @@ if ! gh auth status &>/dev/null; then
   echo "gh is not authenticated. Running gh auth login..."
   gh auth login
 fi
-export GITHUB_TOKEN="$(gh auth token 2>/dev/null)"
+export GITHUB_TOKEN="$(gh auth token 2>/dev/null || true)"
 
 # ------------------------------------------------------------
 # 5. mise (tool version manager)
@@ -69,9 +74,11 @@ ln -sfn "$DOTFILES_DIR/ghostty" ~/Library/Application\ Support/com.mitchellh.gho
 
 # copyq (individual files)
 mkdir -p ~/.config/copyq
+shopt -s nullglob
 for f in "$DOTFILES_DIR"/copyq/.config/copyq/*.ini; do
   ln -sf "$f" ~/.config/copyq/"$(basename "$f")"
 done
+shopt -u nullglob
 
 # ------------------------------------------------------------
 # 7. sleepwatcher (sleep/wake hooks)
