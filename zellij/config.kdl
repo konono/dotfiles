@@ -36,7 +36,6 @@ keybinds clear-defaults=true {
 
     // tab
     bind "c" { NewTab; SwitchToMode "locked"; }
-    bind "p" { GoToPreviousTab; SwitchToMode "locked"; }
     bind "w" {
       LaunchOrFocusPlugin "session-manager" {
         floating true
@@ -64,10 +63,13 @@ keybinds clear-defaults=true {
 
     // tab移動: tab mode
     bind "n" { GoToNextTab; SwitchToMode "tab"; }
-    bind "p" { GoToPreviousTab; SwitchToMode "tab"; }
+    bind "b" { GoToPreviousTab; SwitchToMode "tab"; }
 
     // close pane
     bind "x" { CloseFocus; SwitchToMode "locked"; }
+
+    // layout cycle (tmux prefix + space equivalent)
+    bind "Space" { NextSwapLayout; SwitchToMode "locked"; }
 
     // zoom
     bind "z" { ToggleFocusFullscreen; SwitchToMode "locked"; }
@@ -114,7 +116,7 @@ keybinds clear-defaults=true {
 
   tab {
     bind "n" { GoToNextTab; }
-    bind "p" { GoToPreviousTab; }
+    bind "b" { GoToPreviousTab; }
     bind "x" { CloseTab; SwitchToMode "locked"; }
     bind "Esc"   { SwitchToMode "locked"; }
     bind "Enter" { SwitchToMode "locked"; }
@@ -137,5 +139,13 @@ keybinds clear-defaults=true {
 
     bind "Esc" { SwitchToMode "locked"; }
     bind "Enter" { SwitchToMode "locked"; }
+  }
+
+  // 保険: clear-defaults=true のため、未定義モード（scroll/search等）は
+  // バインドが空になり抜けられなくなる（2026-11-18 ope セッションで発生）。
+  // locked/tmux 以外の全モードで必ず locked へ戻れるようにする。
+  shared_except "locked" "tmux" {
+    bind "Esc"    { SwitchToMode "locked"; }
+    bind "Ctrl g" { SwitchToMode "locked"; }
   }
 }
