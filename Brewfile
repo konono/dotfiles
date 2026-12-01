@@ -36,9 +36,10 @@ brew "poppler"
 brew "yq"
 brew "zsh"
 brew "hashicorp/tap/terraform"
-brew "hudochenkov/sshpass/sshpass"
-brew "qmk/qmk/qmk"
+brew "hudochenkov/sshpass/sshpass", trusted: true
+brew "qmk/qmk/qmk", trusted: true
 cask "1password-cli"
+cask "cursor"
 cask "font-noto-sans-cjk-jp"
 cask "font-red-hat-text"
 cask "font-redhat"

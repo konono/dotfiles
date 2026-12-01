@@ -53,6 +53,17 @@ jobs:
           mkdir -p "$HOME/ghq/github.com/konono"
           ln -s "$GITHUB_WORKSPACE" "$HOME/ghq/github.com/konono/dotfiles"
 
+      # ランナーには VS Code の code CLI が入っており、brew bundle は cursor より
+      # code を優先するため Cursor 専用拡張 (anysphere.*) が見つからず失敗する。
+      # 実機と同じく Brewfile の cursor cask の CLI で拡張が入ることを確認するため外す
+      - name: Remove preinstalled VS Code CLI
+        run: |
+          while p="$(command -v code)"; do
+            echo "removing $p"
+            sudo rm -f "$p"
+            hash -r
+          done
+
       - name: Run install_procedure.sh
         run: bash install_procedure.sh
 
