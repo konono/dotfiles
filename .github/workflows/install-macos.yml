@@ -95,7 +95,14 @@ jobs:
 
       - name: Verify zsh starts without errors
         run: |
+          # 初回起動では sheldon のキャッシュ生成や fzf バイナリのダウンロードが
+          # stderr に出るので、1 回起動して初回セットアップを済ませてから確認する
+          echo "--- first start (setup output, not checked) ---"
+          zsh -i -c exit 2>&1 || true
+          echo "--- second start ---"
           err="$(zsh -i -c exit 2>&1 >/dev/null)" || { echo "$err"; exit 1; }
+          # CI には TTY がないため出る警告は除外する
+          err="$(grep -v "can't change option: zle" <<<"$err" || true)"
           if [[ -n "$err" ]]; then
             echo "zsh printed to stderr on startup:"
             echo "$err"
