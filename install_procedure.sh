@@ -41,7 +41,8 @@ if ! gh auth status &>/dev/null; then
   echo "gh is not authenticated. Running gh auth login..."
   gh auth login
 fi
-export GITHUB_TOKEN="$(gh auth token 2>/dev/null || true)"
+GITHUB_TOKEN="$(gh auth token 2>/dev/null || true)"
+export GITHUB_TOKEN
 
 # ------------------------------------------------------------
 # 5. mise (tool version manager)

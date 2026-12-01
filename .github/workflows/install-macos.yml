@@ -1,0 +1,92 @@
+name: install-macos
+
+on:
+  push:
+    paths:
+      - install_procedure.sh
+      - Brewfile
+      - mise/**
+      - zsh/**
+      - .github/workflows/install-macos.yml
+  pull_request:
+    paths:
+      - install_procedure.sh
+      - Brewfile
+      - mise/**
+      - zsh/**
+      - .github/workflows/install-macos.yml
+  workflow_dispatch:
+  schedule:
+    # "latest" 指定のツールが多いため週次で壊れていないか確認する (月曜 09:00 JST)
+    - cron: "0 0 * * 1"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: shellcheck -S warning install_procedure.sh
+
+  install:
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      # gh auth status / gh auth token / mise の GitHub API 呼び出し用
+      GH_TOKEN: ${{ github.token }}
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      # ghq get が既存ディレクトリとして扱うよう、チェックアウト済みのコミットを
+      # ghq のパスに置く（main ではなくこのコミットの内容をテストするため）
+      - name: Place checkout at ghq path
+        run: |
+          mkdir -p "$HOME/ghq/github.com/konono"
+          ln -s "$GITHUB_WORKSPACE" "$HOME/ghq/github.com/konono/dotfiles"
+
+      - name: Run install_procedure.sh
+        run: bash install_procedure.sh
+
+      - name: Verify symlinks
+        run: |
+          set -u
+          fail=0
+          for p in \
+            ~/.zshrc ~/.tmux.conf ~/.dirc ~/.vim \
+            ~/.config/nvim ~/.config/peco ~/.config/yazi ~/.config/zellij \
+            ~/.config/mise/config.toml \
+            "$HOME/Library/Application Support/com.mitchellh.ghostty" \
+            ~/.sleep ~/.wakeup; do
+            if [[ -L "$p" && -e "$p" ]]; then
+              echo "ok   $p -> $(readlink "$p")"
+            else
+              echo "FAIL $p"; fail=1
+            fi
+          done
+          exit "$fail"
+
+      - name: Verify tools
+        run: |
+          eval "$(mise activate bash --shims)"
+          for c in brew gh ghq mise uv sheldon zellij nvim direnv delta oc codex; do
+            if command -v "$c" >/dev/null; then echo "ok   $c"; else echo "FAIL $c"; exit 1; fi
+          done
+          ~/.config/nvim/venv/bin/python -c 'import pynvim'
+
+      - name: Verify zsh starts without errors
+        run: |
+          err="$(zsh -i -c exit 2>&1 >/dev/null)" || { echo "$err"; exit 1; }
+          if [[ -n "$err" ]]; then
+            echo "zsh printed to stderr on startup:"
+            echo "$err"
+            exit 1
+          fi
