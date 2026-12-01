@@ -2,9 +2,9 @@ tap "armmbed/formulae"
 tap "dimentium/autoraise"
 tap "hashicorp/tap"
 tap "hudochenkov/sshpass"
-tap "osx-cross/arm"
-tap "osx-cross/avr"
-tap "qmk/qmk"
+tap "osx-cross/arm", trusted: true
+tap "osx-cross/avr", trusted: true
+tap "qmk/qmk", trusted: true
 brew "blueutil"
 brew "mise"
 brew "coreutils"
@@ -37,7 +37,7 @@ brew "yq"
 brew "zsh"
 brew "hashicorp/tap/terraform"
 brew "hudochenkov/sshpass/sshpass", trusted: true
-brew "qmk/qmk/qmk", trusted: true
+brew "qmk/qmk/qmk"
 cask "1password-cli"
 cask "cursor"
 cask "font-noto-sans-cjk-jp"
