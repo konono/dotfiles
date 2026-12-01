@@ -392,60 +392,46 @@ Options:
 
 }
 function oc-login() {
-  local token="" server="" username="" password="" kubeconfig="${PWD}/.kube/config"
+  local kubeconfig="${PWD}/.kube/config"
+  local -a oc_args=()
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
-      --token|--token=*)
-        [[ "$1" == *=* ]] && token="${1#*=}" || { token="$2"; shift; }; shift ;;
-      --server|--server=*)
-        [[ "$1" == *=* ]] && server="${1#*=}" || { server="$2"; shift; }; shift ;;
-      --username|--username=*|-u|-u=*)
-        [[ "$1" == *=* ]] && username="${1#*=}" || { username="$2"; shift; }; shift ;;
-      --password|--password=*|-p|-p=*)
-        [[ "$1" == *=* ]] && password="${1#*=}" || { password="$2"; shift; }; shift ;;
-      --kubeconfig|--kubeconfig=*)
-        [[ "$1" == *=* ]] && kubeconfig="${1#*=}" || { kubeconfig="$2"; shift; }; shift ;;
+      --kubeconfig=*)
+        kubeconfig="${1#*=}"; shift ;;
+      --kubeconfig)
+        kubeconfig="$2"; shift 2 ;;
       -h|--help)
         cat <<'EOF'
-Usage: oc-login --token <TOKEN> --server <SERVER> [--kubeconfig <PATH>]
-       oc-login --username <USER> --password <PASS> --server <SERVER>
+Usage: oc-login [oc login options...] [--kubeconfig <PATH>]
 
 カレントディレクトリに .kube/config を作成して oc login します。
 ~/.kube/config を上書きしません。
 
-認証方式は --token または --username/--password のどちらかを指定します。
+oc login と同じオプション・引数をすべて受け付けます。
 
-Options:
-  --token       OpenShift API トークン
-  --username/-u ユーザー名
-  --password/-p パスワード
-  --server      OpenShift API サーバー URL (必須)
+Examples:
+  oc-login --token <TOKEN> --server <SERVER>
+  oc-login https://api.example.com:6443 -u admin -p 'pass'
+  oc-login https://api.example.com:6443 --token <TOKEN> --insecure-skip-tls-verify
+
+oc-login 固有のオプション:
   --kubeconfig  kubeconfig のパス (default: $PWD/.kube/config)
   -h, --help    このヘルプを表示
 EOF
         return 0 ;;
-      *) echo "不明なオプション: $1"; return 1 ;;
+      *)
+        oc_args+=("$1"); shift ;;
     esac
   done
 
-  [[ -z "$server" ]] && { echo "❌ --server が必要です"; return 1; }
-
-  if [[ -n "$token" && -n "$username" ]]; then
-    echo "❌ --token と --username は同時に指定できません"; return 1
-  fi
-  if [[ -z "$token" && -z "$username" ]]; then
-    echo "❌ --token または --username/--password が必要です"; return 1
+  if [[ ${#oc_args[@]} -eq 0 ]]; then
+    echo "❌ oc login に渡す引数がありません (oc-login -h でヘルプを表示)"; return 1
   fi
 
   mkdir -p "$(dirname "$kubeconfig")"
 
-  if [[ -n "$token" ]]; then
-    KUBECONFIG="$kubeconfig" command oc login --token="$token" --server="$server"
-  else
-    [[ -z "$password" ]] && { echo "❌ --password が必要です"; return 1; }
-    KUBECONFIG="$kubeconfig" command oc login --username="$username" --password="$password" --server="$server"
-  fi
+  command oc login --kubeconfig="$kubeconfig" "${oc_args[@]}"
 
   local envrc="${PWD}/.envrc"
   local line="export KUBECONFIG=\"\${PWD}/.kube/config\""
@@ -461,7 +447,11 @@ EOF
   fi
 
   echo ""
-  echo "📁 kubeconfig: $kubeconfig"
+  if [[ -f "$kubeconfig" ]]; then
+    echo "📁 kubeconfig: $kubeconfig"
+  else
+    echo "❌ kubeconfig が作成されませんでした: $kubeconfig"
+  fi
 }
 
 function oc-ns() {
