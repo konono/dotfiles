@@ -111,7 +111,9 @@ fi
 # 10. Python + pynvim (for neovim)
 # ------------------------------------------------------------
 echo "Setting up Python for neovim..."
-uv venv ~/.config/nvim/venv --python "$(mise where python)/bin/python3"
+# python は mise の設定に含まれていないため、uv が管理する python を使う
+# (未インストールなら uv が自動でダウンロードする)
+uv venv --allow-existing ~/.config/nvim/venv --python 3.14
 uv pip install --python ~/.config/nvim/venv/bin/python pynvim
 
 # ------------------------------------------------------------
