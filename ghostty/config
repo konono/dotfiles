@@ -10,7 +10,8 @@ cursor-color = #c8c8c8
 cursor-opacity = 1
 
 # Font
-font-family = "Monaco"
+font-family = "Monego"
+font-family = "BIZ UDGothic"
 font-size = 18
 font-thicken = true
 bold-is-bright = false

@@ -128,7 +128,19 @@ defaults write com.googlecode.iterm2 LoadPrefsFromCustomFolder -bool true
 defaults write com.googlecode.iterm2 PrefsCustomFolder -string "$DOTFILES_DIR/iTerm2"
 
 # ------------------------------------------------------------
-# 14. Cache directories
+# 14. Monego font (Monaco + bold support)
+# ------------------------------------------------------------
+echo "Installing Monego font..."
+mkdir -p ~/Library/Fonts
+if ! find ~/Library/Fonts -name "Monego-Regular.*" -print -quit 2>/dev/null | grep -q .; then
+  MONEGO_TMP="$(mktemp -d)"
+  git clone --depth 1 https://github.com/cseelus/monego.git "$MONEGO_TMP"
+  cp "$MONEGO_TMP"/Monego/*.otf ~/Library/Fonts/
+  rm -rf "$MONEGO_TMP"
+fi
+
+# ------------------------------------------------------------
+# 15. Cache directories
 # ------------------------------------------------------------
 mkdir -p ~/.zsh/cache
 
