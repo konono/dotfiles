@@ -155,6 +155,7 @@ setopt hist_save_no_dups      # 履歴ファイルに書き出す際、新しい
 setopt hist_ignore_dups       # 直前と同じコマンドラインはヒストリに追加しない
 setopt hist_reduce_blanks     # 余分な空白は詰めて記録
 setopt hist_no_store          # historyコマンドは履歴に登録しない
+setopt hist_ignore_space      # スペースで始めたコマンドはヒストリに追加しない
 setopt share_history          # 全てのセッションで履歴を共有する
 setopt correct                # コマンドをtypoしたときに聞きなおしてくれる
 setopt list_packed            # 表示を詰めてくれる
