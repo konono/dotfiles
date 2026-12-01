@@ -19,6 +19,7 @@ oc = "4.21.16"
 opencode = "latest"
 "pipx:ruff" = "latest"
 aube = "latest"
+codex = "0.155.1"
 
 [settings]
 npm.package_manager = "auto"
